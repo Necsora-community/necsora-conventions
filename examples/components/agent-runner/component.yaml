@@ -53,6 +53,15 @@ security:
     - agent-runner:read
   tenancy: multi
 
+cost:
+  model: usage
+  currency: EUR
+  unit: run
+  price: 0.02
+  freeQuota: 100
+  maxMonthlyCost: 500
+  notes: LLM tokens are billed by the model provider, not included in the price per run
+
 agent:
   summary: >
     Use this component to run an agentic process (a sequence of steps

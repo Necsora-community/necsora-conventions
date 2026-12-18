@@ -86,3 +86,41 @@ def test_invalid_ranges_are_reported_not_raised():
     }
     errors = check_application(app, None, {"notifications": manifest("notifications")})
     assert errors == ["component 'notifications': invalid version range 'not-a-range'"]
+
+
+@pytest.mark.parametrize(
+    "cost",
+    [
+        {"model": "free"},
+        {"model": "flat", "currency": "EUR", "price": 20, "period": "month"},
+        {"model": "usage", "currency": "EUR", "price": 0.002, "unit": "request", "freeQuota": 10},
+    ],
+)
+def test_valid_cost_policies(cost):
+    doc = manifest("notifications")
+    doc["cost"] = cost
+    assert check_component(doc) == []
+
+
+@pytest.mark.parametrize(
+    "cost",
+    [
+        {},  # model is required
+        {"model": "cheap"},
+        {"model": "usage", "currency": "EUR", "price": 1},  # unit missing
+        {"model": "usage", "currency": "euro", "price": 1, "unit": "request"},
+        {"model": "usage", "currency": "EUR", "price": -1, "unit": "request"},
+        {"model": "flat", "currency": "EUR", "price": 20},  # period missing
+        {"model": "free", "price": 1},  # a free component has no price
+        {"model": "free", "surprise": True},
+    ],
+)
+def test_invalid_cost_policies(cost):
+    doc = manifest("notifications")
+    doc["cost"] = cost
+    assert check_component(doc) != []
+
+
+def test_cost_is_optional():
+    assert "cost" not in manifest("notifications")
+    assert check_component(manifest("notifications")) == []

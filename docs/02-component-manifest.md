@@ -121,6 +121,27 @@ security:
   tenancy: multi    # single | multi
 ```
 
+### `cost`
+
+Optional. The cost policy of using the component, so that people and agents can weigh it before composing an application.
+
+```yaml
+cost:
+  model: usage         # free | flat | usage
+  currency: EUR        # ISO 4217, required unless model is free
+  unit: run            # usage: what the price is charged per
+  price: 0.02          # usage: per unit; flat: per period
+  freeQuota: 100       # units per month at no charge
+  maxMonthlyCost: 500  # spending cap per month, in currency
+  notes: Model tokens are billed by the provider
+```
+
+- `free`: no `price` or `freeQuota`.
+- `flat`: `currency`, `price` and `period` (`month` or `year`).
+- `usage`: `currency`, `price` and `unit`.
+
+The policy belongs to a version: a change of price is a new release.
+
 ### `agent`
 
 Guidance for agents that compose applications or use the component.

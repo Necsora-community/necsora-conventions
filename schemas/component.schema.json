@@ -171,6 +171,36 @@
         "tenancy": { "enum": ["single", "multi"], "default": "single" }
       }
     },
+    "cost": {
+      "type": "object",
+      "description": "Cost policy of using the component, as its author declares it",
+      "required": ["model"],
+      "additionalProperties": false,
+      "properties": {
+        "model": { "enum": ["free", "flat", "usage"] },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217 code" },
+        "price": { "type": "number", "minimum": 0 },
+        "unit": { "type": "string", "minLength": 1, "description": "What `price` is charged per, e.g. request" },
+        "period": { "enum": ["month", "year"], "description": "Billing period of a flat price" },
+        "freeQuota": { "type": "integer", "minimum": 0, "description": "Units per month at no charge" },
+        "maxMonthlyCost": { "type": "number", "minimum": 0, "description": "Spending cap per month, in `currency`" },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "model": { "const": "usage" } } },
+          "then": { "required": ["currency", "price", "unit"] }
+        },
+        {
+          "if": { "properties": { "model": { "const": "flat" } } },
+          "then": { "required": ["currency", "price", "period"] }
+        },
+        {
+          "if": { "properties": { "model": { "const": "free" } } },
+          "then": { "not": { "anyOf": [{ "required": ["price"] }, { "required": ["freeQuota"] }] } }
+        }
+      ]
+    },
     "agent": {
       "type": "object",
       "additionalProperties": false,
