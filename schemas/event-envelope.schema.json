@@ -13,7 +13,8 @@
     "time": { "type": "string", "format": "date-time" },
     "datacontenttype": { "const": "application/json" },
     "dataschema": { "type": "string", "format": "uri" },
-    "tenantid": { "type": "string" },
+    "customerid": { "type": "string", "description": "Customer tenant (the tid claim)" },
+    "tenantid": { "type": "string", "description": "Application tenant" },
     "correlationid": { "type": "string" },
     "traceparent": { "type": "string", "pattern": "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$" },
     "data": { "type": "object" }

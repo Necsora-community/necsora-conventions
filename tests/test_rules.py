@@ -7,11 +7,13 @@ from necsora_conventions import (
     best_version,
     check_application,
     check_component,
+    check_tenant_paths,
     is_valid_range,
     normalize_tag,
     satisfies,
 )
 from necsora_conventions.cli import main
+from necsora_conventions.rules import TENANT_ID_PATTERN
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
@@ -124,3 +126,78 @@ def test_invalid_cost_policies(cost):
 def test_cost_is_optional():
     assert "cost" not in manifest("notifications")
     assert check_component(manifest("notifications")) == []
+
+
+TENANT_PARAM = {
+    "name": "tenantId",
+    "in": "path",
+    "required": True,
+    "schema": {"type": "string", "pattern": TENANT_ID_PATTERN},
+}
+
+
+def openapi(paths: dict) -> dict:
+    return {"openapi": "3.1.0", "paths": paths}
+
+
+def test_tenant_paths_accept_the_convention():
+    spec = openapi(
+        {
+            "/v1/tenants/{tenantId}/members": {
+                "get": {"operationId": "listMembers", "parameters": [TENANT_PARAM]},
+                "post": {"operationId": "addMember", "parameters": [TENANT_PARAM]},
+            },
+            "/v1/usage": {"get": {"operationId": "getUsage", "x-necsora-account-level": True}},
+            "/health": {"get": {"operationId": "health"}},
+        }
+    )
+    assert check_tenant_paths(spec) == []
+
+
+def test_tenant_paths_reject_what_breaks_it():
+    spec = openapi(
+        {
+            "/v1/members": {"get": {"operationId": "listMembers"}},
+            "/v1/tenants/{tenantId}/usage": {
+                "get": {"operationId": "getUsage", "x-necsora-account-level": True}
+            },
+            "/v1/tenants/{tenantId}/things": {"get": {"operationId": "listThings"}},
+            "/v1/tenants/{tenantId}/stuff": {
+                "get": {
+                    "operationId": "listStuff",
+                    "parameters": [{**TENANT_PARAM, "schema": {"type": "string"}}],
+                }
+            },
+        }
+    )
+    errors = check_tenant_paths(spec)
+    assert len(errors) == 4
+    assert "GET /v1/members: must be under /vN/tenants/{tenantId}/" in errors[0]
+    assert "account-level operation must not be under" in errors[1]
+    assert "'tenantId' is not declared" in errors[2]
+    assert "must use the pattern" in errors[3]
+
+
+def test_tenant_id_pattern():
+    import re
+
+    ok = ["fit-point", "org_8k2", "a", "A1.b:c", "x" * 64]
+    bad = ["", "-x", "has space", "slash/inside", "x" * 65, "ünï"]
+    assert all(re.match(TENANT_ID_PATTERN, v) for v in ok)
+    assert not any(re.match(TENANT_ID_PATTERN, v) for v in bad)
+
+
+def test_multi_tenant_manifest_checks_its_openapi_file(tmp_path):
+    doc = manifest("notifications")
+    doc["security"]["tenancy"] = "multi"
+    (tmp_path / "api").mkdir()
+    (tmp_path / "events").mkdir()
+    (tmp_path / "api" / "openapi.yaml").write_text(
+        yaml.safe_dump(openapi({"/v1/notifications": {"get": {"operationId": "list"}}}))
+    )
+    for ev in doc["provides"].get("events", []):
+        (tmp_path / ev["schema"]).write_text("{}")
+    errors = check_component(doc, tmp_path, check_files=True)
+    assert errors and "must be under /vN/tenants/{tenantId}/" in errors[0]
+    doc["security"]["tenancy"] = "single"
+    assert check_component(doc, tmp_path, check_files=True) == []

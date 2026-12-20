@@ -121,6 +121,8 @@ security:
   tenancy: multi    # single | multi
 ```
 
+`multi` means the component keeps data per application tenant: its operations live under `/v1/tenants/{tenantId}/...` and every record is keyed by the customer tenant (`tid` claim) and that `tenantId`. See [Multi-tenancy](03-technical-conventions.md#multi-tenancy). `necsora-validate --check-files` checks the paths of the OpenAPI file.
+
 ### `cost`
 
 Optional. The cost policy of using the component, so that people and agents can weigh it before composing an application.

@@ -29,26 +29,43 @@ The key words **MUST**, **SHOULD** and **MAY** are to be interpreted as describe
 - The envelope **MUST** be **CloudEvents 1.0** in structured JSON mode ([schema](../schemas/event-envelope.schema.json)).
 - The `type` follows the pattern `com.necsora.<component>.<entity>.<past-tense-action>`, e.g. `com.necsora.identity.user.created`.
 - `source` is `/<component>` (e.g. `/identity`); `id` is a ULID.
-- Required extensions: `tenantid` (when multi-tenant) and `correlationid`. Tracing context goes in `traceparent` (Distributed Tracing extension).
+- Required extensions: `customerid` and `tenantid` (when multi-tenant, see [Multi-tenancy](#multi-tenancy)) and `correlationid`. Tracing context goes in `traceparent` (Distributed Tracing extension).
 - The event contract **SHOULD** be described in AsyncAPI (`events/asyncapi.yaml`) with a JSON Schema for each `data` payload.
 - Delivery is **at-least-once**: consumers **MUST** be idempotent (deduplicate by `id`).
 - Producers **MUST** use the *transactional outbox* pattern: the event is stored in the same transaction as the state change and published afterwards.
 - An event describes a fact that has happened and is never modified. To change the shape of `data`, add an optional field; for incompatible changes publish a new `type` with a `.v2` suffix.
 - The reference broker is NATS JetStream; the abstraction in components **MUST** allow replacing it. On NATS: all events go to the stream `NECSORA`; the subject is the event type without the `com.` prefix (`necsora.identity.user.created`); the message id (`Nats-Msg-Id`) is the event `id`, so JetStream drops duplicates; each consumer is a durable consumer named `<component>__<handler>`.
-- Single-tenant components **MUST NOT** set `tenantid`.
+- Single-tenant components **MUST NOT** set `customerid` or `tenantid`.
 
 ## Identity and authorization
 
 - Authentication via **OIDC**; calls carry `Authorization: Bearer <JWT>`.
-- Claims used by components: `sub` (user or agent), `tid` (tenant), `scope` (space-separated list), `act` (when an agent acts on behalf of a user, RFC 8693).
+- Claims used by components: `sub` (user or agent), `tid` (customer tenant, see [Multi-tenancy](#multi-tenancy)), `scope` (space-separated list), `act` (when an agent acts on behalf of a user, RFC 8693).
 - Scopes have the form `<component>:<action>` (e.g. `notifications:send`).
 - Agents authenticate as their own OIDC clients (client credentials) and receive only the scopes they need. Every agent action remains traceable through `sub` and `act`.
 - Components do not handle passwords: that is the job of the `identity` component or an external OIDC-compatible provider.
 
 ## Multi-tenancy
 
-- A `multi`-tenant component **MUST** filter every read and write by `tid`, taken from the token and never from client-supplied parameters.
-- Events carry `tenantid`; consumers propagate it.
+There are two levels of tenant, and they are not the same thing:
+
+| | Customer tenant | Application tenant |
+|---|---|---|
+| Who it is | The account of whoever uses the component (a member of the community, a company). Assigned by the issuer of the tokens when that party signs up | A customer of the application that uses the component (for example one gym in a gym-management app) |
+| Who creates it | The token issuer, automatically | The application, which chooses the identifier |
+| Where it travels | The `tid` claim of the token | The `{tenantId}` segment of the path |
+| What it is for | Authentication boundary, usage metering and cost | Isolating the data of the application's own customers |
+
+Rules for a component with `security.tenancy: multi`:
+
+- Every operation lives under `/v1/tenants/{tenantId}/...`, for example `GET /v1/tenants/fit-point/members`. An operation that concerns the customer itself and no application tenant (its own settings, its usage) **MAY** live outside that prefix if it declares `x-necsora-account-level: true`.
+- `tenantId` is an identifier chosen by the application. It is opaque to the component and is **not** a credential. It matches `^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$`. The component does not need to know it beforehand: an application tenant exists as soon as data is stored under it.
+- The component **MUST** require a `tid` claim and **MUST** key every read and write by the pair (`tid`, `tenantId`). The same `tenantId` under two different `tid` values denotes two unrelated tenants. `tid` comes from the token and never from client-supplied parameters, so the application can invent any `tenantId` but cannot reach the data of another customer.
+- The component **SHOULD** count its requests per `tid` and per (`tid`, `tenantId`), so that usage and cost ([`cost`](02-component-manifest.md#cost)) can be attributed to the customer and, if the customer wishes, passed on to its own customers.
+- Events carry `customerid` (the `tid`) and `tenantid` (the application tenant); consumers propagate both. Logs include `customerId` and `tenantId`.
+- With MCP the `tenantId` is an argument of every tool, because it is a path parameter.
+
+A component with `tenancy: single` has no `/tenants/{tenantId}` prefix and does not set the two event extensions; it **MAY** still read `tid` to meter usage.
 
 ## Configuration
 
@@ -79,7 +96,7 @@ The key words **MUST**, **SHOULD** and **MAY** are to be interpreted as describe
 ## Observability
 
 - Tracing, metrics and logs via **OpenTelemetry** (OTLP).
-- JSON logs on stdout, one object per line, with at least: `timestamp`, `level`, `message`, `component`, `traceId`, `spanId`, `correlationId`, `tenantId` (when present).
+- JSON logs on stdout, one object per line, with at least: `timestamp`, `level`, `message`, `component`, `traceId`, `spanId`, `correlationId`, `customerId` and `tenantId` (when present).
 - The `correlationId` arrives in the `X-Correlation-Id` header (generated if missing) and is propagated to outgoing calls and events.
 - Minimum metrics: requests per endpoint and status code, latency (histogram), events published and consumed, errors.
 

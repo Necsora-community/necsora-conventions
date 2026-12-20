@@ -17,5 +17,6 @@
 | **Application** | Composition of components and resources, described by `application.yaml` |
 | **Resource** | Infrastructure required by a component (Postgres, Redis, object storage, broker) |
 | **Capability** | What a component provides: API, events, MCP tools, library |
-| **Tenant** | Logically isolated organization within a multi-tenant installation |
+| **Customer tenant** | The account of whoever uses a component, identified by the `tid` claim; the unit of authentication, metering and cost |
+| **Application tenant** | A customer of an application built on components, identified by the `{tenantId}` path segment chosen by that application; the unit of data isolation |
 | **Composer** | Tool (or agent) that reads manifests and generates deployment configuration |

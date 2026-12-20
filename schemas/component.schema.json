@@ -168,7 +168,11 @@
           "type": "array",
           "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$" }
         },
-        "tenancy": { "enum": ["single", "multi"], "default": "single" }
+        "tenancy": {
+          "enum": ["single", "multi"],
+          "default": "single",
+          "description": "multi: data is kept per application tenant, under /v1/tenants/{tenantId}/..., keyed by the tid claim and that tenantId"
+        }
       }
     },
     "cost": {

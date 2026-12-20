@@ -5,6 +5,7 @@ from necsora_conventions.rules import (
     check_application,
     check_component,
     check_event,
+    check_tenant_paths,
     env_prefix,
     is_valid_range,
     normalize_tag,
@@ -15,13 +16,14 @@ from necsora_conventions.rules import (
     version_key,
 )
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
     "best_version",
     "check_application",
     "check_component",
     "check_event",
+    "check_tenant_paths",
     "env_prefix",
     "is_valid_range",
     "normalize_tag",

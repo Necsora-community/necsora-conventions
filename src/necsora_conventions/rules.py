@@ -121,6 +121,47 @@ def satisfies(version: str, spec: str) -> bool:
 # --------------------------------------------------------------------------- rules
 
 
+TENANT_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+HTTP_METHODS = ("get", "post", "put", "patch", "delete")
+ACCOUNT_LEVEL = "x-necsora-account-level"
+
+
+def check_tenant_paths(spec: dict) -> list[str]:
+    """Rules of a multi-tenant OpenAPI file: every versioned operation lives under
+    /vN/tenants/{tenantId}/, unless it declares x-necsora-account-level: true, and the
+    tenantId path parameter uses the standard pattern."""
+    errors: list[str] = []
+    for path, item in spec.get("paths", {}).items():
+        if not re.match(r"^/v\d+/", path):
+            continue
+        under_tenant = re.match(r"^/v\d+/tenants/\{tenantId\}(/|$)", path) is not None
+        for method in HTTP_METHODS:
+            operation = item.get(method)
+            if operation is None:
+                continue
+            where = f"{method.upper()} {path}"
+            if operation.get(ACCOUNT_LEVEL) is True:
+                if under_tenant:
+                    errors.append(
+                        f"{where}: an account-level operation must not be under "
+                        "/tenants/{tenantId}"
+                    )
+                continue
+            if not under_tenant:
+                errors.append(
+                    f"{where}: must be under /vN/tenants/{{tenantId}}/ "
+                    f"(or declare {ACCOUNT_LEVEL}: true)"
+                )
+                continue
+            params = [*item.get("parameters", []), *operation.get("parameters", [])]
+            tenant = next((p for p in params if p.get("name") == "tenantId"), None)
+            if tenant is None or tenant.get("in") != "path":
+                errors.append(f"{where}: the path parameter 'tenantId' is not declared")
+            elif tenant.get("schema", {}).get("pattern") != TENANT_ID_PATTERN:
+                errors.append(f"{where}: 'tenantId' must use the pattern {TENANT_ID_PATTERN}")
+    return errors
+
+
 def env_prefix(name: str) -> str:
     return name.upper().replace("-", "_") + "_"
 
@@ -190,6 +231,14 @@ def check_component(
         for ref in refs:
             if not file_exists(ref):
                 errors.append(f"referenced file not found: {ref}")
+        if (
+            doc.get("security", {}).get("tenancy") == "multi"
+            and "api" in provides
+            and base is not None
+            and (base / provides["api"]["openapi"]).is_file()
+        ):
+            spec = yaml.safe_load((base / provides["api"]["openapi"]).read_text(encoding="utf-8"))
+            errors += check_tenant_paths(spec)
 
     return errors
 
