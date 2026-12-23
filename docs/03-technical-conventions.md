@@ -67,6 +67,20 @@ Rules for a component with `security.tenancy: multi`:
 
 A component with `tenancy: single` has no `/tenants/{tenantId}` prefix and does not set the two event extensions; it **MAY** still read `tid` to meter usage.
 
+## Module installation
+
+A component is installed per application tenant: a (`tid`, `tenantId`) pair.
+
+- A component that can be installed **MUST** expose `GET`, `PUT` and `DELETE /v1/tenants/{tenantId}/installation`. `PUT` is called to install or upgrade it, `DELETE` to uninstall it. All three are idempotent.
+- `GET` **MUST** return `name`, `version`, `requires` (component name → version range, the same as `requires.components` in the manifest), `installed` and `installedVersion`.
+- `PUT` receives `{"installed": [{"name", "version"}]}`, what the application already has in the tenant, and **MUST** answer `409` with `missing` when a requirement is not met.
+- `DELETE` **MUST NOT** delete the tenant's data. Only `?purge=true` does; a component that cannot do it answers `409`.
+- An uninstalled component **MUST** refuse the tenant's calls with `409` (`module-not-installed`).
+- Every application **MUST** expose `GET /v1/tenants/{tenantId}/modules`, returning `items` with the `name` and `version` of each installed component.
+- An application **MUST NOT** install a component whose requirements are missing, or uninstall or change the version of one that another installed component needs.
+
+`necsora-core` implements both sides (`necsora_core.modules`).
+
 ## Configuration
 
 - Environment variables only (12-factor). No mandatory configuration files.
