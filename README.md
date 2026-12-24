@@ -27,6 +27,14 @@ An application is itself a manifest (`application.yaml`) that lists its componen
 | [`src/necsora_conventions/`](src/necsora_conventions/) | Validation rules as a Python package (`necsora-validate` CLI) |
 | [`tools/validate.py`](tools/validate.py) | Validator usable from a source checkout |
 
+## Starting a project
+
+| To create | Use |
+|---|---|
+| A component | [`component-template`](https://github.com/Necsora-community/component-template) |
+| An application | [`application-template`](https://github.com/Necsora-community/application-template) |
+| The deployment files of an application | [`necsora-deployer`](https://github.com/Necsora-community/necsora-deployer) |
+
 ## Validating a manifest
 
 The rules are packaged as `necsora-conventions`, used by the CLI, by CI and by the catalog service, so every tool applies the same checks.

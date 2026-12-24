@@ -58,9 +58,13 @@ gateway:
 | Output | Contents |
 |---|---|
 | `docker-compose.yaml` | One service per component + local resources (Postgres, NATS, OTel collector) |
-| `gateway.yaml` | Routes, JWT validation, rate limiting |
+| Gateway configuration | Routes; where the gateway supports it, JWT validation and rate limiting |
 | `.env.example` | All required variables, with descriptions |
 | `deploy/<platform>/` | Configuration for the chosen platform |
 | `catalog.json` | Summary of the app's APIs, events and MCP tools, useful for agents |
 
 The composer is a separate project: this specification only defines its input format and rules.
+The reference one is [`necsora-deployer`](https://github.com/Necsora-community/necsora-deployer),
+which generates a `docker-compose.yaml` and a Caddy gateway; there, tokens are checked by the
+components. [`application-template`](https://github.com/Necsora-community/application-template)
+creates a new application repository ready for it.
