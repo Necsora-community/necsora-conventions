@@ -118,6 +118,7 @@ A component is installed per application tenant: a (`tid`, `tenantId`) pair.
 ## Data
 
 - Each component owns its own schema or database; migrations are versioned in the repository and applied at startup or by a dedicated command.
+- The primary key of every table **MUST** be a column named `id_<table name>` (table `usage_calls` → `id_usage_calls`), filled by a database sequence. Natural or composite keys **MUST** be unique constraints.
 - With a shared Postgres (e.g. Supabase), each component uses a dedicated **schema** named after the component, and a database user with access to that schema only.
 
 ## MCP (agents)
