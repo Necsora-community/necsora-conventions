@@ -99,6 +99,7 @@ A component is installed per application tenant: a (`tid`, `tenantId`) pair.
 | `OTEL_SERVICE_NAME` | Component name |
 | `GIT_COMMIT` | Commit the image was built from, reported by `/version` |
 
+- Passwords, keys and tokens **MUST** be stored in a secret manager, never in the repository or in committed files. The component receives them as environment variables.
 - Secrets never appear in logs or error responses.
 
 ## Health
