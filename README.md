@@ -22,6 +22,7 @@ An application is itself a manifest (`application.yaml`) that lists its componen
 | [`docs/03-technical-conventions.md`](docs/03-technical-conventions.md) | APIs, events, identity, config, observability, versioning |
 | [`docs/04-composition.md`](docs/04-composition.md) | `application.yaml` specification and how an app is composed |
 | [`docs/05-component-repo-layout.md`](docs/05-component-repo-layout.md) | Standard layout of a component repository and compliance checklist |
+| [`docs/06-development-standards.md`](docs/06-development-standards.md) | How code is written, verified and released, by people and agents |
 | [`schemas/`](schemas/) | JSON Schemas for manifests and events |
 | [`examples/`](examples/) | Example manifests (components and an application) |
 | [`src/necsora_conventions/`](src/necsora_conventions/) | Validation rules as a Python package (`necsora-validate` CLI) |
